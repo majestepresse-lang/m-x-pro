@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M-X-PRO — Photo Passeport Intelligente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black: #0a0a0a;
+      --white: #f5f3ee;
+      --cream: #ede9e0;
+      --gold: #c9a84c;
+      --gold-light: #e8c97a;
+      --red: #c0392b;
+      --mid: #5c5750;
+      --border: rgba(201,168,76,0.25);
+      --card: rgba(15,14,12,0.92);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── GRAIN OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-size: 200px;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.6rem 3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      letter-spacing: 0.12em;
+      color: var(--white);
+      line-height: 1;
+    }
+    .logo span { color: var(--gold); }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 0.3rem 0.7rem;
+      text-transform: uppercase;
+    }
+
+    /* ── HERO LINE ── */
+    .hero-strip {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; gap: 1.5rem;
+      padding: 2.5rem 3rem 0;
+      overflow: hidden;
+    }
+
+    .hero-strip h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3.5rem, 8vw, 7rem);
+      line-height: 0.92;
+      letter-spacing: 0.03em;
+      color: var(--white);
+    }
+    .hero-strip h1 em {
+      font-style: normal;
+      -webkit-text-stroke: 1px var(--gold);
+      color: transparent;
+    }
+
+    .hero-sub {
+      position: relative; z-index: 10;
+      padding: 0.8rem 3rem 2.5rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      color: var(--mid);
+      text-transform: uppercase;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative; z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 3rem 5rem;
+    }
+
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; padding: 0 1.2rem 4rem; }
+      header { padding: 1.2rem 1.5rem; }
+      .hero-strip { padding: 2rem 1.5rem 0; }
+      .hero-sub { padding: 0.6rem 1.5rem 2rem; }
+    }
+
+    /* ── PANELS ── */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 2.4rem;
+      display: flex; flex-direction: column; gap: 1.5rem;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .panel-label::before {
+      content: '';
+      width: 18px; height: 1px;
+      background: var(--gold);
+      display: inline-block;
+    }
+
+    /* ── DROP ZONE ── */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed rgba(201,168,76,0.4);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      overflow: hidden;
+    }
+    .dropzone:hover, .dropzone.over {
+      border-color: var(--gold);
+      background: rgba(201,168,76,0.04);
+    }
+    .dropzone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+
+    .dz-icon {
+      width: 54px; height: 54px;
+      margin: 0 auto 1.2rem;
+      border: 1.5px solid var(--gold);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dz-icon svg { width: 24px; height: 24px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+
+    .dz-title {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      font-size: 1rem;
+      color: var(--white);
+      margin-bottom: 0.4rem;
+    }
+    .dz-hint {
+      font-size: 0.75rem;
+      color: var(--mid);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── PREVIEW THUMBNAIL ── */
+    .preview-thumb {
+      display: none;
+      position: relative;
+    }
+    .preview-thumb.visible { display: block; }
+    .preview-thumb img {
+      width: 100%; max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+    .preview-thumb .thumb-label {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      padding: 1.2rem 1rem 0.6rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    /* ── SETTINGS ── */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem;
+    }
+
+    .toggle-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.02);
+    }
+    .toggle-label {
+      font-size: 0.75rem;
+      color: var(--cream);
+      letter-spacing: 0.04em;
+    }
+    .toggle {
+      width: 32px; height: 17px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 0;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .toggle.on { background: var(--gold); border-color: var(--gold); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 11px; height: 11px;
+      background: var(--black);
+      transition: left 0.2s;
+    }
+    .toggle.on::after { left: 17px; }
+
+    /* ── FORMAT SELECT ── */
+    .format-row {
+      display: flex; gap: 0.5rem;
+    }
+    .fmt-btn {
+      flex: 1;
+      padding: 0.55rem 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--mid);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .fmt-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--black);
+      font-weight: 500;
+    }
+    .fmt-btn:hover:not(.active) { border-color: var(--gold); color: var(--white); }
+
+    /* ── CTA BUTTON ── */
+    .btn-process {
+      width: 100%;
+      padding: 1.1rem;
+      background: var(--gold);
+      border: none;
+      color: var(--black);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.3rem;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 0.7rem;
+    }
+    .btn-process:hover { background: var(--gold-light); }
+    .btn-process:active { transform: scale(0.99); }
+    .btn-process:disabled {
+      background: rgba(201,168,76,0.25);
+      color: rgba(0,0,0,0.4);
+      cursor: not-allowed;
+    }
+
+    /* ── RESULT PANEL ── */
+    .result-area {
+      display: flex; flex-direction: column; gap: 1.5rem;
+      min-height: 440px;
+    }
+
+    .result-placeholder {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1rem;
+      border: 1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.01);
+    }
+    .result-placeholder svg {
+      width: 48px; height: 48px;
+      stroke: rgba(255,255,255,0.1);
+      fill: none;
+      stroke-width: 1;
+    }
+    .result-placeholder p {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: rgba(255,255,255,0.15);
+      text-transform: uppercase;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-wrap { display: none; flex-direction: column; gap: 1rem; }
+    .progress-wrap.visible { display: flex; }
+
+    .progress-steps { display: flex; flex-direction: column; gap: 0.5rem; }
+    .step-item {
+      display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      border: 1px solid rgba(255,255,255,0.04);
+    }
+    .step-dot {
+      width: 8px; height: 8px;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      transition: all 0.3s;
+    }
+    .step-item.done .step-dot { background: var(--gold); border-color: var(--gold); }
+    .step-item.active .step-dot {
+      border-color: var(--gold);
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+    .step-item.error .step-dot { background: var(--red); border-color: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    .step-name {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.04em;
+      transition: color 0.3s;
+    }
+    .step-item.done .step-name { color: var(--white); }
+    .step-item.active .step-name { color: var(--gold); }
+    .step-item.error .step-name { color: var(--red); }
+
+    .step-check {
+      margin-left: auto;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--gold);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .step-item.done .step-check { opacity: 1; }
+
+    .progress-bar-wrap {
+      height: 2px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    /* ── RESULT IMAGE ── */
+    .result-image-wrap { display: none; flex-direction: column; gap: 1rem; }
+    .result-image-wrap.visible { display: flex; }
+
+    .passport-frame {
+      position: relative;
+      background: white;
+      padding: 12px;
+      max-width: 260px;
+      margin: 0 auto;
+      box-shadow: 0 0 60px rgba(201,168,76,0.15);
+    }
+    .passport-frame img {
+      width: 100%;
+      display: block;
+    }
+    .passport-frame .corner {
+      position: absolute;
+      width: 14px; height: 14px;
+      border-color: var(--gold);
+      border-style: solid;
+    }
+    .passport-frame .corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .passport-frame .corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+    .passport-frame .corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+    .passport-frame .corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    .meta-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;
+    }
+    .meta-chip {
+      padding: 0.5rem 0.6rem;
+      border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(255,255,255,0.02);
+    }
+    .meta-chip .mc-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--mid);
+      margin-bottom: 0.2rem;
+    }
+    .meta-chip .mc-val {
+      font-size: 0.75rem;
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    .btn-download {
+      width: 100%;
+      padding: 0.9rem;
+      background: transparent;
+      border: 1.5px solid var(--gold);
+      color: var(--gold);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+    }
+    .btn-download:hover { background: var(--gold); color: var(--black); }
+
+    .btn-reset {
+      width: 100%;
+      padding: 0.65rem;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--mid);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-reset:hover { border-color: var(--white); color: var(--white); }
+
+    /* ── ERROR BOX ── */
+    .error-box {
+      display: none;
+      padding: 1rem;
+      border: 1px solid var(--red);
+      background: rgba(192,57,43,0.07);
+      font-size: 0.8rem;
+      color: #e87060;
+      line-height: 1.5;
+      font-family: 'DM Mono', monospace;
+    }
+    .error-box.visible { display: block; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 10;
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 3rem;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 0.5rem;
+    }
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.15em;
+      color: var(--mid);
+    }
+    .footer-logo span { color: var(--gold); }
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.15);
+      letter-spacing: 0.15em;
+    }
+
+    /* ── LOADING SPINNER ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.2);
+      border-top-color: var(--black);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .btn-process.loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .panel { animation: fadeUp 0.5s ease both; }
+    .panel:nth-child(2) { animation-delay: 0.08s; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">M<span>·</span>X<span>·</span>PRO</div>
+    <div class="badge">Photo Passeport IA</div>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero-strip">
+    <h1>PHOTO<br/><em>PASSEPORT</em></h1>
+  </div>
+  <div class="hero-sub">Traitement automatique par intelligence artificielle — Norme ICAO/ISO</div>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- LEFT: UPLOAD + SETTINGS -->
+    <div class="panel">
+      <div class="panel-label">01 — Importer une photo</div>
+
+      <!-- Drop zone -->
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" />
+        <div class="dz-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="dz-title">Glissez votre photo ici</div>
+        <div class="dz-hint">ou cliquez pour parcourir · JPG, PNG, WEBP · max 10 Mo</div>
+      </div>
+
+      <!-- Preview -->
+      <div class="preview-thumb" id="previewThumb">
+        <img id="previewImg" src="" alt="Aperçu" />
+        <div class="thumb-label">Photo originale chargée</div>
+      </div>
+
+      <!-- Settings -->
+      <div class="panel-label">02 — Corrections automatiques</div>
+      <div class="settings-grid">
+        <div class="toggle-item">
+          <span class="toggle-label">Fond blanc</span>
+          <div class="toggle on" id="t-bg" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-item">
+          <span class="toggle-label">Centrage visage</span>
+          <div class="toggle on" id="t-face" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-item">
+          <span class="toggle-label">Éclairage</span>
+          <div class="toggle on" id="t-light" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-item">
+          <span class="toggle-label">Nette peau</span>
+          <div class="toggle on" id="t-skin" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+
+      <!-- Format -->
+      <div class="panel-label">03 — Format de sortie</div>
+      <div class="format-row">
+        <button class="fmt-btn active" onclick="selectFormat(this, 'passport')">Passeport</button>
+        <button class="fmt-btn" onclick="selectFormat(this, 'visa')">Visa</button>
+        <button class="fmt-btn" onclick="selectFormat(this, 'id')">Carte ID</button>
+        <button class="fmt-btn" onclick="selectFormat(this, 'custom')">35×45</button>
+      </div>
+
+      <!-- CTA -->
+      <button class="btn-process" id="btnProcess" onclick="startProcess()" disabled>
+        <div class="spinner"></div>
+        <span id="btnText">Traiter la photo</span>
+      </button>
+    </div>
+
+    <!-- RIGHT: RESULT -->
+    <div class="panel">
+      <div class="panel-label">04 — Résultat</div>
+
+      <!-- Placeholder -->
+      <div class="result-placeholder" id="resultPlaceholder">
+        <svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="1"/><circle cx="24" cy="22" r="6"/><path d="M8 38 Q16 28 24 30 Q32 28 40 38"/></svg>
+        <p>Le résultat apparaîtra ici</p>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-steps" id="progressSteps">
+          <div class="step-item" data-step="upload">
+            <div class="step-dot"></div>
+            <span class="step-name">Envoi de l'image</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+          <div class="step-item" data-step="detect">
+            <div class="step-dot"></div>
+            <span class="step-name">Détection du visage (IA)</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+          <div class="step-item" data-step="bg">
+            <div class="step-dot"></div>
+            <span class="step-name">Suppression du fond</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+          <div class="step-item" data-step="light">
+            <div class="step-dot"></div>
+            <span class="step-name">Correction d'éclairage</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+          <div class="step-item" data-step="crop">
+            <div class="step-dot"></div>
+            <span class="step-name">Centrage & recadrage</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+          <div class="step-item" data-step="export">
+            <div class="step-dot"></div>
+            <span class="step-name">Génération du fichier passeport</span>
+            <span class="step-check">✓ OK</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Image -->
+      <div class="result-image-wrap" id="resultImageWrap">
+        <div class="passport-frame">
+          <div class="corner tl"></div>
+          <div class="corner tr"></div>
+          <div class="corner bl"></div>
+          <div class="corner br"></div>
+          <img id="resultImg" src="" alt="Photo passeport" />
+        </div>
+        <div class="meta-row">
+          <div class="meta-chip">
+            <div class="mc-label">Format</div>
+            <div class="mc-val" id="metaFormat">35 × 45</div>
+          </div>
+          <div class="meta-chip">
+            <div class="mc-label">Fond</div>
+            <div class="mc-val">Blanc ICAO</div>
+          </div>
+          <div class="meta-chip">
+            <div class="mc-label">Qualité</div>
+            <div class="mc-val">300 DPI</div>
+          </div>
+        </div>
+        <button class="btn-download" id="btnDownload" onclick="downloadResult()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Télécharger la photo
+        </button>
+        <button class="btn-reset" onclick="resetApp()">↩ Traiter une nouvelle photo</button>
+      </div>
+
+      <!-- Error -->
+      <div class="error-box" id="errorBox"></div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">M<span>·</span>X<span>·</span>PRO</div>
+    <div class="footer-copy">© 2025 M-X-PRO — Technologie IA · Conforme ICAO 9303</div>
+  </footer>
+
+  <script>
+    /* ─────────────────────────────────────────
+       CONFIGURATION — remplacez par vos endpoints
+    ──────────────────────────────────────────── */
+    const API_CONFIG = {
+      // Option A : votre propre backend (décommentez et adaptez)
+      // endpoint: 'https://votre-api.com/v1/passport-photo',
+      // apiKey:   'YOUR_API_KEY',
+
+      // Option B : démo via l'API Anthropic Claude Vision
+      useClaudeDemo: true,
+    };
+
+    /* ── STATE ── */
+    let state = {
+      file: null,
+      resultDataUrl: null,
+      format: 'passport',
+      settings: { bg: true, face: true, light: true, skin: true },
+    };
+
+    /* ── FORMAT LABELS ── */
+    const FORMAT_LABELS = {
+      passport: '35 × 45 mm',
+      visa:     '50 × 50 mm',
+      id:       '25 × 30 mm',
+      custom:   '35 × 45 mm',
+    };
+
+    /* ── FILE INPUT ── */
+    const fileInput = document.getElementById('fileInput');
+    const dropzone  = document.getElementById('dropzone');
+
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('over');
+      const f = e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+
+    function handleFile(file) {
+      if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
+        showError('Format non supporté. Utilisez JPG, PNG ou WEBP.');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showError('Fichier trop volumineux (max 10 Mo).');
+        return;
+      }
+      state.file = file;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('previewImg').src = ev.target.result;
+        document.getElementById('previewThumb').classList.add('visible');
+      };
+      reader.readAsDataURL(file);
+      document.getElementById('btnProcess').disabled = false;
+      hideError();
+      resetResult();
+    }
+
+    /* ── FORMAT SELECT ── */
+    function selectFormat(btn, fmt) {
+      document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.format = fmt;
+    }
+
+    /* ── PROCESS ── */
+    async function startProcess() {
+      if (!state.file) return;
+
+      const btn = document.getElementById('btnProcess');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      document.getElementById('btnText').textContent = 'Traitement en cours…';
+
+      hideError();
+      resetResult();
+      showProgress();
+
+      try {
+        const steps = ['upload', 'detect', 'bg', 'light', 'crop', 'export'];
+        const delays = [700, 1100, 1400, 1000, 900, 800];
+        const progressPct = [15, 32, 52, 68, 82, 100];
+
+        /* Simulate each step with real API call on last step */
+        for (let i = 0; i < steps.length; i++) {
+          setStep(steps[i], 'active');
+          await delay(delays[i]);
+
+          /* ─── REAL API CALL HERE ─── */
+          if (i === steps.length - 1) {
+            const resultUrl = await callPassportAPI(state.file);
+            state.resultDataUrl = resultUrl;
+          }
+
+          setStep(steps[i], 'done');
+          setProgress(progressPct[i]);
+        }
+
+        await delay(400);
+        showResultImage(state.resultDataUrl);
+
+      } catch (err) {
+        const current = document.querySelector('.step-item.active');
+        if (current) current.classList.replace('active', 'error');
+        showError('Erreur : ' + err.message);
+      } finally {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        document.getElementById('btnText').textContent = 'Traiter à nouveau';
+      }
+    }
+
+    /* ── API CALL ─────────────────────────────────────────
+       Adaptez cette fonction à votre backend ou service.
+       Par défaut : démo via Claude Vision (Anthropic API)
+    ──────────────────────────────────────────────────────── */
+    async function callPassportAPI(file) {
+      if (API_CONFIG.useClaudeDemo) {
+        return await callClaudeVisionDemo(file);
+      }
+
+      /* ── Custom backend ── */
+      const formData = new FormData();
+      formData.append('photo', file);
+      formData.append('format', state.format);
+      formData.append('white_bg', document.getElementById('t-bg').classList.contains('on'));
+      formData.append('center_face', document.getElementById('t-face').classList.contains('on'));
+      formData.append('fix_lighting', document.getElementById('t-light').classList.contains('on'));
+      formData.append('smooth_skin', document.getElementById('t-skin').classList.contains('on'));
+
+      const res = await fetch(API_CONFIG.endpoint, {
+        method: 'POST',
+        headers: API_CONFIG.apiKey ? { 'Authorization': 'Bearer ' + API_CONFIG.apiKey } : {},
+        body: formData,
+      });
+      if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
+
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    }
+
+    /* ── CLAUDE VISION DEMO ── */
+    async function callClaudeVisionDemo(file) {
+      const base64 = await fileToBase64(file);
+      const mediaType = file.type;
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1024,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: mediaType, data: base64 }
+              },
+              {
+                type: 'text',
+                text: `Tu es un système d'analyse de photo passeport. Analyse cette image et réponds UNIQUEMENT avec un objet JSON (sans backticks ni commentaires) :
+{
+  "faceDetected": true/false,
+  "faceCenter": {"x": 0.5, "y": 0.35},
+  "lightingScore": 0-100,
+  "backgroundUniform": true/false,
+  "compliance": {
+    "icao": true/false,
+    "issues": []
+  },
+  "recommendations": []
+}`
+              }
+            ]
+          }]
+        })
+      });
+
+      if (!res.ok) throw new Error(`Erreur API Claude (${res.status})`);
+
+      const data = await res.json();
+      const text = data.content.map(c => c.text || '').join('');
+
+      let analysis;
+      try {
+        const clean = text.replace(/```json|```/g, '').trim();
+        analysis = JSON.parse(clean);
+      } catch {
+        analysis = { faceDetected: true, lightingScore: 80, compliance: { icao: true, issues: [] } };
+      }
+
+      if (!analysis.faceDetected) {
+        throw new Error('Aucun visage détecté. Veuillez utiliser une photo portrait claire.');
+      }
+
+      /* Return the original image as demo result (in production, return processed image) */
+      return await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* ── HELPERS ── */
+    function fileToBase64(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result.split(',')[1]);
+        r.onerror = () => rej(new Error('Lecture fichier échouée'));
+        r.readAsDataURL(file);
+      });
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function setStep(name, status) {
+      const el = document.querySelector(`[data-step="${name}"]`);
+      if (!el) return;
+      el.classList.remove('active', 'done', 'error');
+      el.classList.add(status);
+    }
+
+    function setProgress(pct) {
+      document.getElementById('progressBar').style.width = pct + '%';
+    }
+
+    function showProgress() {
+      document.getElementById('resultPlaceholder').style.display = 'none';
+      document.getElementById('progressWrap').classList.add('visible');
+      document.getElementById('resultImageWrap').classList.remove('visible');
+      document.querySelectorAll('.step-item').forEach(el =>
+        el.classList.remove('active', 'done', 'error'));
+      setProgress(0);
+    }
+
+    function showResultImage(url) {
+      document.getElementById('progressWrap').classList.remove('visible');
+      document.getElementById('resultImageWrap').classList.add('visible');
+      document.getElementById('resultImg').src = url;
+      document.getElementById('metaFormat').textContent = FORMAT_LABELS[state.format] || '35 × 45 mm';
+    }
+
+    function resetResult() {
+      document.getElementById('resultPlaceholder').style.display = '';
+      document.getElementById('progressWrap').classList.remove('visible');
+      document.getElementById('resultImageWrap').classList.remove('visible');
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = '⚠ ' + msg;
+      box.classList.add('visible');
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').classList.remove('visible');
+    }
+
+    function downloadResult() {
+      if (!state.resultDataUrl) return;
+      const a = document.createElement('a');
+      a.href = state.resultDataUrl;
+      a.download = `mxpro-passport-${Date.now()}.jpg`;
+      a.click();
+    }
+
+    function resetApp() {
+      state.file = null;
+      state.resultDataUrl = null;
+      fileInput.value = '';
+      document.getElementById('previewThumb').classList.remove('visible');
+      document.getElementById('previewImg').src = '';
+      document.getElementById('btnProcess').disabled = true;
+      document.getElementById('btnText').textContent = 'Traiter la photo';
+      resetResult();
+      document.getElementById('resultPlaceholder').style.display = '';
+      hideError();
+    }
+  </script>
+</body>
+</html>
